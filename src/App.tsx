@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
+  CalendarCheck2,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -21,6 +22,7 @@ import {
 } from './components/BodyAnatomyMap';
 import { ExerciseDetailModal } from './components/ExerciseDetailModal';
 import { WorkoutPlanDrawer } from './components/WorkoutPlanDrawer';
+import { WorkoutPlannerModal } from './components/WorkoutPlannerModal';
 import { type CustomVideoOverride, loadCustomVideos, saveCustomVideo } from './utils/video';
 
 const EQUIPMENT_FILTERS: { id: EquipmentType | 'all'; label: string }[] = [
@@ -32,10 +34,11 @@ const EQUIPMENT_FILTERS: { id: EquipmentType | 'all'; label: string }[] = [
 ];
 
 const PLAN_STORAGE_KEY = 'muscle-guide-today-plan-v1';
+const COMPLETED_STORAGE_KEY = 'muscle-guide-completed-plan-v1';
 
-function loadPlanIds(): string[] {
+function loadStringArray(key: string): string[] {
   try {
-    const raw = localStorage.getItem(PLAN_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -51,8 +54,10 @@ export default function App() {
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeExercise, setActiveExercise] = useState<Exercise | null>(null);
-  const [planIds, setPlanIds] = useState<string[]>(() => loadPlanIds());
+  const [planIds, setPlanIds] = useState<string[]>(() => loadStringArray(PLAN_STORAGE_KEY));
+  const [completedIds, setCompletedIds] = useState<string[]>(() => loadStringArray(COMPLETED_STORAGE_KEY));
   const [planDrawerOpen, setPlanDrawerOpen] = useState(false);
+  const [plannerOpen, setPlannerOpen] = useState(false);
   const [customVideos, setCustomVideos] = useState<Record<string, CustomVideoOverride>>(() => loadCustomVideos());
 
   const subgroupMap = useMemo(() => {
@@ -134,10 +139,36 @@ export default function App() {
     });
   };
 
+  const handleToggleComplete = (exerciseId: string) => {
+    setCompletedIds((prev) => {
+      const next = prev.includes(exerciseId) ? prev.filter((id) => id !== exerciseId) : [...prev, exerciseId];
+      try {
+        localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // 忽略本地存储异常
+      }
+      return next;
+    });
+  };
+
+  const handleApplyGeneratedPlan = (exerciseIds: string[]) => {
+    setPlanIds(exerciseIds);
+    setCompletedIds([]);
+    try {
+      localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(exerciseIds));
+      localStorage.removeItem(COMPLETED_STORAGE_KEY);
+    } catch {
+      // 忽略本地存储异常
+    }
+    setPlanDrawerOpen(true);
+  };
+
   const handleClearPlan = () => {
     setPlanIds([]);
+    setCompletedIds([]);
     try {
       localStorage.removeItem(PLAN_STORAGE_KEY);
+      localStorage.removeItem(COMPLETED_STORAGE_KEY);
     } catch {
       // 忽略本地存储异常
     }
@@ -175,6 +206,15 @@ export default function App() {
                 className="w-full rounded-xl border border-slate-800 bg-slate-900/90 py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 transition focus:border-emerald-500 focus:outline-none sm:text-sm"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPlannerOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-500 sm:text-sm"
+            >
+              <CalendarCheck2 className="h-4 w-4" />
+              <span>定制计划</span>
+            </button>
 
             <button
               type="button"
@@ -513,15 +553,27 @@ export default function App() {
         onSaveCustomVideo={handleSaveCustomVideo}
       />
 
+      {/* 定制今日训练计划弹窗 */}
+      <WorkoutPlannerModal
+        open={plannerOpen}
+        subgroupMap={subgroupMap}
+        onClose={() => setPlannerOpen(false)}
+        onApplyToPlan={handleApplyGeneratedPlan}
+        onOpenExercise={(ex) => setActiveExercise(ex)}
+      />
+
       {/* 今日训练单抽屉 */}
       <WorkoutPlanDrawer
         open={planDrawerOpen}
         exercises={planExercises}
+        completedIds={completedIds}
         subgroupMap={subgroupMap}
         onClose={() => setPlanDrawerOpen(false)}
+        onToggleComplete={handleToggleComplete}
         onRemove={handleTogglePlan}
         onClear={handleClearPlan}
         onOpenExercise={(ex) => setActiveExercise(ex)}
+        onOpenPlanner={() => setPlannerOpen(true)}
       />
     </div>
   );
