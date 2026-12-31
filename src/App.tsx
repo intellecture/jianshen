@@ -542,17 +542,6 @@ export default function App() {
         </main>
       </div>
 
-      {/* 视频 + 文字精讲详情弹窗 */}
-      <ExerciseDetailModal
-        exercise={activeExercise}
-        subgroup={activeExercise ? subgroupMap[activeExercise.subgroupId] : undefined}
-        isInPlan={activeExercise ? planIds.includes(activeExercise.id) : false}
-        customVideo={activeExercise ? customVideos[activeExercise.id] : undefined}
-        onClose={() => setActiveExercise(null)}
-        onTogglePlan={handleTogglePlan}
-        onSaveCustomVideo={handleSaveCustomVideo}
-      />
-
       {/* 定制今日训练计划弹窗 */}
       <WorkoutPlannerModal
         open={plannerOpen}
@@ -574,6 +563,17 @@ export default function App() {
         onClear={handleClearPlan}
         onOpenExercise={(ex) => setActiveExercise(ex)}
         onOpenPlanner={() => setPlannerOpen(true)}
+      />
+
+      {/* 视频 + 文字精讲详情弹窗（置于最顶层，支持从计划弹窗/训练单内直接打开） */}
+      <ExerciseDetailModal
+        exercise={activeExercise}
+        subgroup={activeExercise ? subgroupMap[activeExercise.subgroupId] : undefined}
+        isInPlan={activeExercise ? planIds.includes(activeExercise.id) : false}
+        customVideo={activeExercise ? customVideos[activeExercise.id] : undefined}
+        onClose={() => setActiveExercise(null)}
+        onTogglePlan={handleTogglePlan}
+        onSaveCustomVideo={handleSaveCustomVideo}
       />
     </div>
   );
