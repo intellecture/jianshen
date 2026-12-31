@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   BookmarkCheck,
   BookmarkPlus,
   CheckCircle2,
@@ -57,7 +58,24 @@ export function ExerciseDetailModal({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+
+    // 接入浏览器历史栈，支持 iPhone Safari 右滑手势 / 手机返回键直接退出视频回到上一页
+    const marker = { muscleGuideVideoModal: exercise.id };
+    window.history.pushState(marker, '');
+    let closedByPop = false;
+    const handlePop = () => {
+      closedByPop = true;
+      onClose();
+    };
+    window.addEventListener('popstate', handlePop);
+
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('popstate', handlePop);
+      if (!closedByPop && window.history.state?.muscleGuideVideoModal === exercise.id) {
+        window.history.back();
+      }
+    };
   }, [exercise, onClose]);
 
   if (!exercise) return null;
@@ -89,56 +107,67 @@ export function ExerciseDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`${exercise.name} 视频与动作精讲`}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+        className="relative flex h-full w-full flex-col overflow-hidden bg-slate-900 shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-4xl sm:rounded-2xl sm:border sm:border-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 顶部标题栏 */}
-        <div className="relative z-20 flex shrink-0 items-start justify-between gap-4 border-b border-slate-800 bg-slate-900 px-5 py-4 sm:px-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">
-                黄金动作 #{exercise.rank}
-              </span>
-              {subgroup && (
-                <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                  {subgroup.name}
+        {/* 顶部返回与标题栏（iOS 手机端醒目大号返回按钮，彻底避免点不到关闭） */}
+        <div className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 active:scale-95"
+              aria-label="返回上一页"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>返回</span>
+            </button>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  NO.{exercise.rank}
                 </span>
-              )}
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
-                {exercise.equipmentLabel}
-              </span>
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-amber-300/90">
-                {exercise.difficulty}
-              </span>
+                {subgroup && (
+                  <span className="hidden rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300 sm:inline">
+                    {subgroup.name}
+                  </span>
+                )}
+                <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-400">
+                  {exercise.equipmentLabel}
+                </span>
+                <span className="hidden rounded-md bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300/90 sm:inline">
+                  {exercise.difficulty}
+                </span>
+              </div>
+              <h2 className="mt-0.5 truncate text-base font-bold text-white sm:text-xl">{exercise.name}</h2>
             </div>
-            <h2 className="mt-1.5 text-xl font-bold text-white sm:text-2xl">{exercise.name}</h2>
-            <p className="text-xs text-slate-400">{exercise.englishName}</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => onTogglePlan(exercise.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
                 isInPlan
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30'
                   : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
               }`}
             >
               {isInPlan ? <BookmarkCheck className="h-4 w-4" /> : <BookmarkPlus className="h-4 w-4" />}
-              {isInPlan ? '已在训练单' : '加入训练单'}
+              <span className="hidden sm:inline">{isInPlan ? '已在训练单' : '加入训练单'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              className="hidden rounded-xl p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white sm:inline-flex"
               aria-label="关闭弹窗"
             >
               <X className="h-5 w-5" />
@@ -158,7 +187,7 @@ export function ExerciseDetailModal({
                   className="h-full w-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                   allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
+                  referrerPolicy="no-referrer"
                 />
               </div>
             ) : (
@@ -225,9 +254,9 @@ export function ExerciseDetailModal({
               </div>
             </div>
 
-            {/* 音频与体验微提示 */}
+            {/* 音频与外链防拦截微提示 */}
             <div className="border-t border-slate-800/70 bg-slate-950/70 px-4 py-1.5 text-[11px] text-slate-400">
-              提示：已关闭静音并设为点击播放；若个别浏览器仍默认静音，请点击播放器右下角音量图标取消静音，或点上方「原站打开」。
+              提示：若手机开着代理节点提示「版权/地区受限」，或播放器默认静音，可关闭代理、点右下角音量图标，或点上方「原站打开」直达 B站。
             </div>
 
             {/* 自定义视频链接输入框 */}
@@ -346,6 +375,18 @@ export function ExerciseDetailModal({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* 移动端底部固定返回条（单手握持也能随时退出） */}
+        <div className="relative z-20 flex shrink-0 items-center gap-2 border-t border-slate-800 bg-slate-900 px-4 py-3 sm:hidden">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white active:scale-[0.99]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            返回上一页
+          </button>
         </div>
       </div>
     </div>

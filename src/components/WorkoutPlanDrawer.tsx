@@ -98,7 +98,7 @@ export function WorkoutPlanDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
