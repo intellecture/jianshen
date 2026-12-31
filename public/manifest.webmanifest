@@ -1,0 +1,23 @@
+{
+  "name": "精准练肌指南 -- 细分肌群与黄金动作库",
+  "short_name": "精准练肌",
+  "description": "按全身 7 大部位与 25 个细分肌群精准查动作，精选 75 个黄金动作视频与发力要点。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
