@@ -178,21 +178,41 @@ export function ExerciseDetailModal({
         {/* 可滚动主体 */}
         <div className="relative z-10 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           {/* 视频播放区 */}
-          <div className="isolate overflow-hidden rounded-xl border border-slate-800 bg-black">
+          <div className="isolate overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
             {embedUrl ? (
-              <div className="relative aspect-video w-full">
+              <div className="relative aspect-video w-full bg-slate-950">
                 <iframe
+                  key={embedUrl}
                   src={embedUrl}
                   title={exercise.video.title}
                   className="h-full w-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  scrolling="no"
+                  allow="autoplay; fullscreen; picture-in-picture"
                   allowFullScreen
-                  referrerPolicy="no-referrer"
+                  referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
             ) : (
               <div className="flex aspect-video w-full items-center justify-center text-sm text-slate-400">
                 暂未配置内嵌视频，请点击下方按钮前往平台搜索或粘贴自定义链接
+              </div>
+            )}
+
+            {/* 手机端醒目兜底入口：iOS Safari / PWA 拦截跨域 iframe 时一键直达 B站 App 或原站秒播 */}
+            {watchUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900/90 px-4 py-2.5">
+                <span className="text-xs text-slate-300">
+                  手机内嵌如黑屏或无声，点右侧直接跳 B站秒播：
+                </span>
+                <a
+                  href={watchUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-pink-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-500 active:scale-95"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  在 B站 / 原站直接播放
+                </a>
               </div>
             )}
 
@@ -256,7 +276,7 @@ export function ExerciseDetailModal({
 
             {/* 音频与外链防拦截微提示 */}
             <div className="border-t border-slate-800/70 bg-slate-950/70 px-4 py-1.5 text-[11px] text-slate-400">
-              提示：若手机开着代理节点提示「版权/地区受限」，或播放器默认静音，可关闭代理、点右下角音量图标，或点上方「原站打开」直达 B站。
+              说明：iOS Safari / 桌面 PWA 模式会限制部分 B站跨域内嵌播放；遇到黑屏直接点上方粉色「在 B站 / 原站直接播放」按钮即可唤起 B站秒看。
             </div>
 
             {/* 自定义视频链接输入框 */}

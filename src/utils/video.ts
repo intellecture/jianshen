@@ -76,8 +76,8 @@ export function getEmbedUrl(
   if (!video.videoId) return null;
   if (video.platform === 'bilibili') {
     const tParam = video.startSeconds ? `&t=${video.startSeconds}` : '';
-    // 使用 B站官方外链参数 isOutside=true 并显式关闭静音与自动播放
-    return `https://player.bilibili.com/player.html?isOutside=true&bvid=${video.videoId}&page=1&high_quality=1&danmaku=0&autoplay=0&muted=0${tParam}`;
+    // 使用 B站官方最精简外链参数（去掉 high_quality=1，避免 iOS Safari 跨域 iframe 不支持 MSE/DASH 流导致黑屏）
+    return `https://player.bilibili.com/player.html?isOutside=true&bvid=${video.videoId}&p=1&danmaku=0&autoplay=0${tParam}`;
   }
   const startParam = video.startSeconds ? `&start=${video.startSeconds}` : '';
   const endParam = video.endSeconds ? `&end=${video.endSeconds}` : '';
